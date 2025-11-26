@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConnectNow - Professional Video Conferencing</title>
+    
+    <!-- Add inline CSS to avoid file path issues -->
+    <style>
+        /* Basic Reset */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        /* Variables */
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --danger-color: #dc2626;
+            --success-color: #16a34a;
+            --warning-color: #d97706;
+            --background-color: #0f172a;
+            --surface-color: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--background-color);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: var(--surface-color);
+            padding: 2rem;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--background-color);
+            color: var(--text-primary);
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-control {
+            background: var(--surface-color);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--surface-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        /* Video Grid */
+        .video-container {
+            display: flex;
+            height: calc(100vh - 200px);
+        }
+        
+        .video-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--background-color);
+        }
+        
+        .video-item {
+            background: var(--surface-color);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-color);
+        }
+        
+        .video-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* Controls Bar */
+        .controls-bar {
+            background: var(--surface-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .controls-left, .controls-center, .controls-right {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        /* Chat Sidebar */
+        .chat-sidebar {
+            width: 300px;
+            background: var(--surface-color);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        
+        .chat-input-container {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chat-input-container input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--background-color);
+            color: var(--text-primary);
+        }
+        
+        /* Connection Status */
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .connection-status.connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+        
+        .connection-status.disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .connection-status i {
+            font-size: 0.6rem;
+        }
+    </style>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <i class="fas fa-video" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+                <h2>Join ConnectNow</h2>
+                <p style="color: var(--text-secondary); margin-top: 0.5rem;">Professional Video Conferencing</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="userName"><i class="fas fa-user"></i> Your Name</label>
+                    <input type="text" id="userName" placeholder="Enter your name" required>
+                </div>
+                <div class="form-group">
+                    <label for="roomId"><i class="fas fa-door-open"></i> Room ID</label>
+                    <input type="text" id="roomId" value="default-room" placeholder="Enter room ID">
+                </div>
+                <div class="form-group" style="text-align: center;">
+                    <small style="color: var(--text-secondary);">
+                        <i class="fas fa-info-circle"></i> Leave empty for a new room
+                    </small>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-video"></i> Join Video Call
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App (Hidden until login) -->
+    <div id="app" class="hidden">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1><i class="fas fa-video"></i> ConnectNow</h1>
+                <span id="roomInfo" class="room-info"></span>
+            </div>
+            <div class="header-center">
+                <div id="connectionStatus" class="connection-status disconnected">
+                    <i class="fas fa-circle"></i>
+                    <span>Disconnected</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <span id="userInfo" class="user-info"></span>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button id="inviteBtn" class="btn btn-secondary">
+                        <i class="fas fa-user-plus"></i> Invite
+                    </button>
+                    <button id="leaveButton" class="btn btn-danger">
+                        <i class="fas fa-phone-slash"></i> Leave
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Video Grid -->
+            <div class="video-container">
+                <div id="videoGrid" class="video-grid">
+                    <!-- Local video will be added here -->
+                    <div class="video-item" id="localVideoContainer">
+                        <video id="localVideo" autoplay muted></video>
+                        <div style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 15px; font-size: 0.8rem;">
+                            You
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Sidebar -->
+                <div id="chatSidebar" class="chat-sidebar">
+                    <div class="chat-header">
+                        <h3><i class="fas fa-comments"></i> Chat</h3>
+                        <button id="toggleChatButton" class="btn btn-icon">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="chat-message system-message">
+                            <div class="message-text">Welcome to the chat! Start messaging with other participants.</div>
+                        </div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" id="chatInput" placeholder="Type a message...">
+                        <button id="sendMessage" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Bar -->
+        <div class="controls-bar">
+            <div class="controls-left">
+                <button id="toggleAudio" class="btn btn-control">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button id="toggleVideo" class="btn btn-control">
+                    <i class="fas fa-video"></i>
+                </button>
+                <button id="shareScreenBtn" class="btn btn-control">
+                    <i class="fas fa-desktop"></i>
+                </button>
+            </div>
+            
+            <div class="controls-center">
+                <button id="testMicrophoneBtn" class="btn btn-control" style="background: var(--warning-color);" title="Test Microphone">
+                    <i class="fas fa-volume-up"></i>
+                </button>
+            </div>
+
+            <div class="controls-right">
+                <button id="toggleChatButton" class="btn btn-control" title="Chat">
+                    <i class="fas fa-comments"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
+    <!-- Inline JavaScript to avoid file path issues -->
+    <script>
+        // Global variables
+        let socket;
+        let localStream;
+        let peers = {};
+        let currentRoom = '';
+        let userName = '';
+        let isAudioMuted = false;
+        let isVideoOff = false;
+
+        // DOM Elements
+        const loginModal = document.getElementById('loginModal');
+        const app = document.getElementById('app');
+        const loginForm = document.getElementById('loginForm');
+        const userNameInput = document.getElementById('userName');
+        const roomIdInput = document.getElementById('roomId');
+        const videoGrid = document.getElementById('videoGrid');
+        const localVideo = document.getElementById('localVideo');
+        const toggleAudioBtn = document.getElementById('toggleAudio');
+        const toggleVideoBtn = document.getElementById('toggleVideo');
+        const shareScreenBtn = document.getElementById('shareScreenBtn');
+        const leaveButton = document.getElementById('leaveButton');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const roomInfo = document.getElementById('roomInfo');
+        const userInfo = document.getElementById('userInfo');
+        const chatInput = document.getElementById('chatInput');
+        const sendMessage = document.getElementById('sendMessage');
+        const chatMessages = document.getElementById('chatMessages');
+        const inviteBtn = document.getElementById('inviteBtn');
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // Login form handler
+            loginForm.addEventListener('submit', handleLogin);
+            
+            // Control button handlers
+            toggleAudioBtn.addEventListener('click', toggleAudio);
+            toggleVideoBtn.addEventListener('click', toggleVideo);
+            shareScreenBtn.addEventListener('click', shareScreen);
+            leaveButton.addEventListener('click', leaveCall);
+            sendMessage.addEventListener('click', sendChatMessage);
+            chatInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendChatMessage();
+            });
+            inviteBtn.addEventListener('click', generateInviteLink);
+
+            // Enable buttons after login
+            enableControls(false);
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            userName = userNameInput.value.trim();
+            const roomId = roomIdInput.value.trim() || 'default-room';
+            
+            if (!userName) {
+                alert('Please enter your name');
+                return;
+            }
+
+            try {
+                // Connect to Socket.io server
+                socket = io('http://localhost:3001');
+                
+                // Request camera and microphone access
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                });
+
+                // Display local video
+                localVideo.srcObject = localStream;
+
+                // Set up socket event listeners
+                setupSocketListeners();
+
+                // Join the room
+                socket.emit('join-room', roomId, userName);
+                currentRoom = roomId;
+
+                // Show main app, hide login
+                loginModal.classList.add('hidden');
+                app.classList.remove('hidden');
+                
+                // Update UI
+                roomInfo.textContent = `Room: ${roomId}`;
+                userInfo.textContent = userName;
+                connectionStatus.innerHTML = '<i class="fas fa-circle"></i><span>Connected</span>';
+                connectionStatus.className = 'connection-status connected';
+
+                // Enable controls
+                enableControls(true);
+
+            } catch (error) {
+                console.error('Error starting call:', error);
+                alert('Error accessing camera/microphone. Please check permissions.');
+            }
+        }
+
+        function setupSocketListeners() {
+            // User connected
+            socket.on('user-connected', (userId, userName) => {
+                console.log('User connected:', userId, userName);
+                addUserMessage(`${userName} joined the call`);
+                
+                // Create peer connection for new user
+                createPeerConnection(userId, userName);
+            });
+
+            // User disconnected
+            socket.on('user-disconnected', (userId, userName) => {
+                console.log('User disconnected:', userId, userName);
+                addUserMessage(`${userName} left the call`);
+                
+                // Remove peer connection and video element
+                if (peers[userId]) {
+                    peers[userId].close();
+                    delete peers[userId];
+                }
+                removeVideoElement(userId);
+            });
+
+            // WebRTC signaling
+            socket.on('offer', handleOffer);
+            socket.on('answer', handleAnswer);
+            socket.on('ice-candidate', handleIceCandidate);
+
+            // Chat messages
+            socket.on('chat-message', handleChatMessage);
+        }
+
+        function createPeerConnection(userId, remoteUserName) {
+            const peerConnection = new RTCPeerConnection({
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' }
+                ]
+            });
+
+            // Add local stream tracks
+            localStream.getTracks().forEach(track => {
+                peerConnection.addTrack(track, localStream);
+            });
+
+            // Handle remote stream
+            peerConnection.ontrack = (event) => {
+                const remoteStream = event.streams[0];
+                addVideoElement(userId, remoteStream, remoteUserName);
+            };
+
+            // ICE candidate handling
+            peerConnection.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit('ice-candidate', userId, event.candidate);
+                }
+            };
+
+            peers[userId] = peerConnection;
+            return peerConnection;
+        }
+
+        async function handleOffer(fromUserId, offer) {
+            const peerConnection = createPeerConnection(fromUserId, 'Remote User');
+            
+            await peerConnection.setRemoteDescription(offer);
+            const answer = await peerConnection.createAnswer();
+            await peerConnection.setLocalDescription(answer);
+            
+            socket.emit('answer', fromUserId, answer);
+        }
+
+        async function handleAnswer(fromUserId, answer) {
+            const peerConnection = peers[fromUserId];
+            if (peerConnection) {
+                await peerConnection.setRemoteDescription(answer);
+            }
+        }
+
+        async function handleIceCandidate(fromUserId, candidate) {
+            const peerConnection = peers[fromUserId];
+            if (peerConnection) {
+                await peerConnection.addIceCandidate(candidate);
+            }
+        }
+
+        function addVideoElement(userId, stream, userName) {
+            // Remove existing video element for this user
+            removeVideoElement(userId);
+            
+            const videoElement = document.createElement('video');
+            videoElement.id = `video-${userId}`;
+            videoElement.srcObject = stream;
+            videoElement.autoplay = true;
+            videoElement.playsInline = true;
+            
+            const videoContainer = document.createElement('div');
+            videoContainer.className = 'video-item';
+            videoContainer.id = `container-${userId}`;
+            videoContainer.innerHTML = `
+                ${videoElement.outerHTML}
+                <div style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 15px; font-size: 0.8rem;">
+                    ${userName}
+                </div>
+            `;
+            
+            videoGrid.appendChild(videoContainer);
+        }
+
+        function removeVideoElement(userId) {
+            const container = document.getElementById(`container-${userId}`);
+            if (container) {
+                container.remove();
+            }
+        }
+
+        function toggleAudio() {
+            if (localStream) {
+                const audioTrack = localStream.getAudioTracks()[0];
+                if (audioTrack) {
+                    audioTrack.enabled = !audioTrack.enabled;
+                    isAudioMuted = !audioTrack.enabled;
+                    toggleAudioBtn.innerHTML = isAudioMuted ? 
+                        '<i class="fas fa-microphone-slash"></i>' : 
+                        '<i class="fas fa-microphone"></i>';
+                    toggleAudioBtn.style.background = isAudioMuted ? 'var(--danger-color)' : 'var(--surface-color)';
+                }
+            }
+        }
+
+        function toggleVideo() {
+            if (localStream) {
+                const videoTrack = localStream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.enabled = !videoTrack.enabled;
+                    isVideoOff = !videoTrack.enabled;
+                    toggleVideoBtn.innerHTML = isVideoOff ? 
+                        '<i class="fas fa-video-slash"></i>' : 
+                        '<i class="fas fa-video"></i>';
+                    toggleVideoBtn.style.background = isVideoOff ? 'var(--danger-color)' : 'var(--surface-color)';
+                    
+                    // Show/hide local video
+                    localVideo.style.display = isVideoOff ? 'none' : 'block';
+                }
+            }
+        }
+
+        async function shareScreen() {
+            try {
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true,
+                    audio: true
+                });
+                
+                // Replace video track in all peer connections
+                const videoTrack = screenStream.getVideoTracks()[0];
+                Object.values(peers).forEach(peer => {
+                    const sender = peer.getSenders().find(s => 
+                        s.track && s.track.kind === 'video'
+                    );
+                    if (sender) {
+                        sender.replaceTrack(videoTrack);
+                    }
+                });
+                
+                // Update local video to show screen share
+                localVideo.srcObject = screenStream;
+                
+                // Handle when screen share is stopped
+                videoTrack.onended = () => {
+                    localVideo.srcObject = localStream;
+                    // Switch back to camera track
+                    const cameraTrack = localStream.getVideoTracks()[0];
+                    Object.values(peers).forEach(peer => {
+                        const sender = peer.getSenders().find(s => 
+                            s.track && s.track.kind === 'video'
+                        );
+                        if (sender) {
+                            sender.replaceTrack(cameraTrack);
+                        }
+                    });
+                };
+                
+            } catch (error) {
+                console.error('Error sharing screen:', error);
+            }
+        }
+
+        function leaveCall() {
+            // Close all peer connections
+            Object.values(peers).forEach(peer => peer.close());
+            peers = {};
+            
+            // Stop local stream
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Disconnect socket
+            if (socket) {
+                socket.disconnect();
+            }
+            
+            // Reset UI
+            app.classList.add('hidden');
+            loginModal.classList.remove('hidden');
+            videoGrid.innerHTML = '<div class="video-item" id="localVideoContainer"><video id="localVideo" autoplay muted></video><div style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 15px; font-size: 0.8rem;">You</div></div>';
+            chatMessages.innerHTML = '<div class="chat-message system-message"><div class="message-text">Welcome to the chat! Start messaging with other participants.</div></div>';
+            
+            enableControls(false);
+        }
+
+        function sendChatMessage() {
+            const message = chatInput.value.trim();
+            if (message && socket) {
+                socket.emit('chat-message', message);
+                addChatMessage(userName, message, true);
+                chatInput.value = '';
+            }
+        }
+
+        function handleChatMessage(userName, message) {
+            addChatMessage(userName, message, false);
+        }
+
+        function addChatMessage(userName, message, isOwn) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${isOwn ? 'own-message' : 'other-message'}`;
+            messageDiv.innerHTML = `
+                <div class="message-sender">${userName} ${isOwn ? '(You)' : ''}</div>
+                <div class="message-text">${message}</div>
+            `;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addUserMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message system-message';
+            messageDiv.innerHTML = `<div class="message-text">${message}</div>`;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function generateInviteLink() {
+            const roomLink = `${window.location.origin}?room=${currentRoom}`;
+            navigator.clipboard.writeText(roomLink).then(() => {
+                alert('Invite link copied to clipboard!');
+            });
+        }
+
+        function enableControls(enabled) {
+            const controls = [toggleAudioBtn, toggleVideoBtn, shareScreenBtn, chatInput, sendMessage];
+            controls.forEach(control => {
+                control.disabled = !enabled;
+            });
+        }
+
+        // Make functions available globally
+        window.debugAudio = function() {
+            console.log('Audio debug info:', {
+                localStream: localStream,
+                audioTracks: localStream?.getAudioTracks(),
+                peers: peers
+            });
+        };
+
+        window.generateInviteLink = generateInviteLink;
+    </script>
+</body>
+</html>
